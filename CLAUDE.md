@@ -78,6 +78,13 @@ the counting work, and what the 8 expected failures are: `docs/decisions/mikro-o
 Single-package: the repository is the package. `.rmanrc.yml` inherits `@panates/rman-preset`.
 `private: true` stays in the source manifest; rman drops it in the build. `CHANGELOG.md` is rman's.
 
+- **A release commit made by hand pushes its tag too** (`rman version <bump> --yes --push`). The
+  release workflow runs `rman version --yes` on `main` and reads released versions from the remote's
+  tags; without the tag it bumps again. That is how the first release came out as 1.1.0: the
+  `v1.0.0` commit reached `main`, its tag stayed local, and 1.0.0 was never published.
+- Releases publish through npm Trusted Publishing (OIDC) from `release.yml`, with provenance. There
+  is no npm token; a manual `npm publish` is not part of the flow.
+
 ## Working conventions
 
 - **No fixups here. A gap in PostgreJS is reported, not worked around.** Write it up in
