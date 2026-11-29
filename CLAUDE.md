@@ -7,86 +7,35 @@ integrations are named. Kind: library, published to npm.
 
 ## What MikroORM asks for
 
-MikroORM 7 sends every statement through Kysely. `@mikro-orm/sql`'s `AbstractSqlConnection` builds
-a `Kysely` from `createKyselyDialect()`, and `@mikro-orm/postgresql`'s `PostgreSqlConnection`
-returns Kysely's `PostgresDialect` over a `pg` pool there. This package extends that connection and
-returns `kysely-postgrejs`'s `PostgrejsDialect` over a PostgreJS pool instead. Everything else is
-MikroORM's own and tracks its releases: `PostgreSqlPlatform`, the query builder, the schema
-generator, `callRoutine` and its refcursor handling, the session-context statements on reserve.
+MikroORM 7 sends every statement through Kysely. This package extends `@mikro-orm/postgresql`'s
+`PostgreSqlConnection` and returns `kysely-postgrejs`'s `PostgrejsDialect` over a PostgreJS pool
+from `createKyselyDialect()`; everything else is MikroORM's own. Why it is built this way, and why
+`driver.ts` holds both the driver and the ORM class: `docs/decisions/driver-structure.md`.
 
-`@mikro-orm/pglite` is the other non-`pg` PostgreSQL driver MikroORM ships, and the closest model:
-its driver extends `AbstractSqlDriver` and uses `BasePostgreSqlEntityManager`, which is what
-`PostgrejsDriver` does too. `PostgreSqlEntityManager` constrains its driver to `PostgreSqlDriver`,
-so it cannot be used here.
+Traps, each of which cost a debugging session:
 
-Things about MikroORM that are not obvious and each cost a debugging session:
-
-- **Parameters are inlined.** `AbstractSqlConnection.execute()` runs `platform.formatQuery()` and
-  hands Kysely `CompiledQuery.raw(formatted)` with no parameters, so nearly every statement is a
-  new SQL text. Only the session-context statements bind parameters. On `pg` that means every query
-  goes over the simple protocol (`pg` prepares only when `values.length > 0`).
-- **The schema generator sends multi-statement SQL.** `platform.supportsMultipleStatements()` is
-  true for PostgreSQL, so DDL groups go out joined, with no parameters. See the open findings.
-- **`PostgreSqlConnection` types three members with `pg`'s types** (`createKyselyDialect`,
-  `getNativeClient`, `mapOptions`). `src/connection.ts` re-types its constructor as producing a
-  plain `AbstractSqlConnection` so the subclass can declare them with PostgreJS's types, and reaches
-  `composeSessionContextOnReserve`, which MikroORM declares `private`. A unit test fails if that
-  method disappears.
-- **`driver.ts` holds both the driver and the ORM class**, because each names the other and
-  `rman check` refuses the circular import.
+- **Parameters are inlined.** MikroORM hands Kysely `CompiledQuery.raw(formatted)` with no
+  parameters, so nearly every statement is a new SQL text. Only the session-context statements bind
+  parameters.
+- **The schema generator sends multi-statement SQL** with no parameters. kysely-postgrejs handles
+  it from 1.2.4; do not lower the floor (`docs/decisions/kysely-postgrejs.md`).
+- **`composeSessionContextOnReserve` is a MikroORM `private`** this package calls. A unit test fails
+  if a MikroORM release renames it; check it before widening the peer range past 7.2.
 - **The session-context strategy `'connection'` reads the entity manager of the current request
-  context**, so a live test has to run inside `RequestContext.create()`.
+  context**, so a test of it has to run inside `RequestContext.create()`.
 
-## Value decoding
+## Values and connection settings
 
-Measured, not read off the platform; the numbers are in `src/constants.ts` and the tests that
-produced them are `test/C-differential/`.
-
-- `MIKRO_ORM_TEXT_TYPES` (always): `date`, `time`, `timestamp`, `timestamptz`, `interval`, scalar
-  `numeric`. Without it five properties of a one-of-every-type entity come back wrong, and `date`
-  makes a plain reload look like a change. A mutation run that empties the list shows exactly
-  those five.
-- `PG_TEXT_TYPES` (`decoding: 'pg'`): every type whose `pg` value is a string while PostgreJS
-  decodes it, derived over 146 scalar and array types. 143 match `pg` in that mode; `point`,
-  `circle` and `point[]` stay PostgreJS classes with the same fields.
-- `unknownTypesAsString: true` always: MikroORM's introspection selects `indrelid::regclass`, and
-  `citext`, `hstore` and native enums otherwise arrive as Buffers.
-- **The list goes on the pool, not the dialect.** A per-call `fetchAsString` makes PostgreJS
-  prepare every new statement on first sight (one more round trip and a server-side statement per
-  distinct SQL); a connection-level list takes the first run as whole-row text instead. With inlined
-  parameters that difference is every query.
-- Do not copy another integration's list. TypeORM's leaves dates alone because `pg` gives `Date`
-  there; MikroORM installs its own parsers that keep them strings.
-
-## Connection settings
-
-`mapOptions` lays MikroORM's `getConnectionOptions()` over PostgreJS's own parse of `clientUrl`
-(MikroORM drops the query string, where `sslmode` and `application_name` live). `schema` is dropped:
-PostgreJS turns it into a `search_path`, `pg` does not. An empty password is dropped so PostgreJS
-falls back to `PGPASSWORD` as `pg` does. Pool `min`/`max`/`idleTimeoutMillis` are set only when
-given, because PostgreJS's pool takes `undefined` as a value. `driverOptions` wins over all of it.
-
-## kysely-postgrejs
-
-The dependency floor is `^1.2.4`. 1.2.3 had two gaps against Kysely 0.29.9's own `pg` dialect,
-found here and fixed there at Eray's choice rather than worked around here
-(`../postgrejs-kysely/.claude/local/mikro-orm-gaps.md`):
-
-1. Parameterless multi-statement SQL failed with `42601`, so `orm.schema.refresh()`/`create()`/
-   `update()` failed.
-2. A COMMIT answered with ROLLBACK was reported as a commit; Kysely's `AbortedTransactionError`
-   was never thrown.
-
-Two live tests cover them (`orm.schema.refresh()` with multi-statement DDL, and the aborted
-COMMIT).
-
-## Pool `maxUses`
-
-MikroORM's Cloudflare Workers guide sets `driverOptions: { max: Infinity, maxUses: 1 }`, a
-`pg-pool` option. lightning-pool 4.15.0 added it and postgrejs 3.16.0 forwards it, both after a
-finding from here. This package passes it through unchanged; a unit test pins that, and a live test
-shows three queries on three backends and `totalConnections` 0 afterwards. The peer floor stays
-`postgrejs >=3.15.0`: below 3.16 the option is ignored, nothing else breaks.
+- `MIKRO_ORM_TEXT_TYPES` in `src/constants.ts` is what MikroORM's platform needs as text; changing
+  it needs a run of `test/C-differential/entities.spec.ts`. `PG_TEXT_TYPES` is `decoding: 'pg'`,
+  held to `pg` by `test/C-differential/values.spec.ts`. Do not copy another integration's list.
+- Both lists and `unknownTypesAsString` go on the pool configuration, never into the dialect: a
+  per-call list costs a round trip per new statement. Reasoning and measurements:
+  `docs/decisions/value-decoding.md`.
+- `mapOptions` rules (the URL read twice, `schema` and an empty password dropped, pool settings only
+  when given): `docs/decisions/connection-settings.md`.
+- `driverOptions` reach the pool unchanged, which is how MikroORM's `maxUses: 1` Workers setting
+  works on postgrejs 3.16 (`docs/decisions/pool-max-uses.md`).
 
 ## Layout and tests
 
@@ -110,39 +59,19 @@ options type, and the index.
 
 ## MikroORM's own suite
 
-`scripts/run-mikro-orm-suite.sh` checks MikroORM out at `MIKRO_ORM_VERSION`, applies
-`scripts/mikro-orm-suite.patch` and runs every test file that imports `@mikro-orm/postgresql` or
-`PostgreSqlDriver` twice: on `pg` (the control) and on this driver. A test counts as failed only
-when `pg` passes it and this driver does not (`scripts/compare-mikro-orm-suite.mjs`).
+`pnpm run test:mikro-orm-suite` runs MikroORM's PostgreSQL tests on `pg` and on this driver in one
+invocation and counts a test as failed only when `pg` passes it. How the redirect, the isolation and
+the counting work, and what the 8 expected failures are: `docs/decisions/mikro-orm-suite.md`.
 
-- **The patch is one resolver in `vitest.config.ts`**, switched on by
-  `MIKRO_ORM_SUITE_DRIVER=postgrejs`, plus `tests/postgrejs/postgresql-redirect.ts`, which exports
-  this driver as `PostgreSqlDriver`. The build is copied into the checkout outside `node_modules`,
-  so vite applies the same alias to its imports and there is one copy of MikroORM.
-  `POSTGREJS_DECODING` picks the decoding for the whole run.
-- **Nothing runs on the host.** MikroORM's `globalSetup` drops databases on `127.0.0.1:5432` and
-  `5433` (`DROP DATABASE ... WITH (FORCE)`), and some tests name those ports. The script runs a
-  throwaway PostgreSQL that owns a network namespace, PostGIS joined to it on 5433, and the tests in
-  a Node container joined to it too. Never run MikroORM's suite against the local server.
-- `KYSELY_POSTGREJS` points the run at a local kysely-postgrejs build.
-
-Measured on 2026-11-28/29, MikroORM 7.2.13, 347 test files, `decoding` at its default. The control run
-on `pg` passes 1558 tests (23 fail there too, 117 skipped).
-
-- On kysely-postgrejs 1.2.3: 1018 of those 1558 do not pass here, nearly all because a `beforeAll`
-  runs `orm.schema.refresh()` and the multi-statement DDL fails, which vitest reports as skipped.
-- On kysely-postgrejs 1.2.4 (and before its release on the branch build, 15966ef): 8 do not
-  pass, and all
-  8 test `pg`'s own API rather than behaviour - `onPoolCreated` receiving a `pg.Pool`, mocks of
-  `pg.Pool.prototype.connect` (2), `pg-connection-string`'s `ssl` option shape (2), a reset of
-  the `pg` client's socket, and `pg-pool`'s `totalCount`/`idleCount` (2). On postgrejs 3.16 the
-  two single-use tests get as far as those counters: 18 acquires, all distinct connections, as on
-  `pg`.
-- Some tests pass here for the wrong reason: `pool.totalCount === pool.idleCount` holds because
-  both are `undefined` on a PostgreJS pool. Read a pass of a pool-counting test with that in mind.
-
-`EXPECTED_FAILURES: 8` in `.github/workflows/mikro-orm-suite.yml` is that count. A run that moves
-it fails; go through `regressions.txt` and fix what regressed or update the number with the reason.
+- **Never run MikroORM's suite against the local server.** Its `globalSetup` drops databases on
+  `127.0.0.1:5432` and `5433`; the script runs everything in containers of their own.
+- **Do not run `pnpm citest` while the suite runs.** `precitest` cleans `build/`; the script copies
+  the build away at once, but only after its own `rman build`.
+- `EXPECTED_FAILURES: 8` in `.github/workflows/mikro-orm-suite.yml` is the measured count. A run that
+  moves it fails; go through `regressions.txt` in `$WORK_DIR`, then fix what regressed or update the
+  number and the decision record with the reason.
+- `KYSELY_POSTGREJS` points a run at a local kysely-postgrejs build, `POSTGREJS_DECODING` picks the
+  decoding, `SKIP_CONTROL=1` reuses an earlier control result.
 
 ## Build and release
 
@@ -158,6 +87,7 @@ Single-package: the repository is the package. `.rmanrc.yml` inherits `@panates/
   the task file.
 - Adapting to MikroORM is not a fixup: the connection-settings translation and the decoding lists
   are this package's job.
+- A design decision gets a file in `docs/decisions/`; this file keeps the rule and links to it.
 - Do not sign commits or pull requests on the assistant's behalf.
 - A handoff note between sessions goes to `.claude/local/handoff.md` (git-ignored); a new session
   reads it first.
