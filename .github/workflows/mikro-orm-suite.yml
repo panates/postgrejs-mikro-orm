@@ -1,0 +1,47 @@
+name: MikroORM suite
+on:
+  # Can be run manually
+  workflow_dispatch:
+
+  # Weekly, to notice a change in MikroORM rather than in this repository
+  schedule:
+    - cron: '0 6 * * 1'
+
+# Only one run at a time
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  suite:
+    name: MikroORM ${{ matrix.mikro-orm }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Measured with kysely-postgrejs 1.2.4. All 8 test pg's own API rather
+        # than behaviour - see "MikroORM's own suite" in CLAUDE.md.
+        include:
+          - mikro-orm: 7.2.13
+            expected-failures: 8
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      # `@v2` checks out itself, installs from the lockfile and puts rman on
+      # the PATH - which the suite script needs, since it builds this driver
+      # with `rman build` before pointing MikroORM at it.
+      - name: Setup Environment
+        uses: panates/gh-setup-node@v2
+        with:
+          node-version: '24'
+          rman-version: '2'
+          install: 'ci'
+
+      - name: Run MikroORM's own suite against this driver, with a pg control run
+        run: scripts/run-mikro-orm-suite.sh
+        env:
+          MIKRO_ORM_VERSION: ${{ matrix.mikro-orm }}
+          EXPECTED_FAILURES: ${{ matrix.expected-failures }}
+          WORK_DIR: ${{ runner.temp }}/mikro-orm-suite

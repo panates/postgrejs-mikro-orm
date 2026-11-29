@@ -1,0 +1,84 @@
+diff --git a/tests/postgrejs/postgresql-redirect.ts b/tests/postgrejs/postgresql-redirect.ts
+new file mode 100644
+index 0000000..668255d
+--- /dev/null
++++ b/tests/postgrejs/postgresql-redirect.ts
+@@ -0,0 +1,37 @@
++/*
++ * mikro-orm-postgrejs: what `@mikro-orm/postgresql` resolves to when the
++ * suite runs with MIKRO_ORM_SUITE_DRIVER=postgrejs (see vitest.config.ts).
++ *
++ * Everything `@mikro-orm/postgresql` exports, with its driver, connection
++ * and ORM class replaced by mikro-orm-postgrejs's under the names the
++ * suite imports. The driver itself imports the real `@mikro-orm/postgresql`
++ * from packages/postgresql/src, so there is one copy of MikroORM in the run.
++ *
++ * POSTGREJS_DECODING picks the driver's `decoding` option for every ORM the
++ * suite creates; unset, the driver's own default applies.
++ */
++import { PostgrejsConnection, PostgrejsDriver } from '../../postgrejs-driver/index.js';
++
++export * from '../../postgrejs-driver/index.js';
++export {
++  PostgrejsMikroORM as PostgreSqlMikroORM,
++  definePostgrejsConfig as definePostgreSqlConfig,
++} from '../../postgrejs-driver/index.js';
++
++const decoding = process.env.POSTGREJS_DECODING as 'native' | 'pg' | undefined;
++
++export class PostgreSqlConnection extends PostgrejsConnection {
++  override createKyselyDialect(overrides?: any) {
++    return super.createKyselyDialect(decoding ? { decoding, ...overrides } : overrides);
++  }
++}
++
++export class PostgreSqlDriver extends PostgrejsDriver {
++  constructor(config: any) {
++    super(config);
++    if (decoding) {
++      (this as any).connection = new PostgreSqlConnection(this.config);
++      (this as any).replicas = (this as any).createReplicas((conf: any) => new PostgreSqlConnection(this.config, conf, 'read'));
++    }
++  }
++}
+diff --git a/vitest.config.ts b/vitest.config.ts
+index 7ce896a..2c6a194 100644
+--- a/vitest.config.ts
++++ b/vitest.config.ts
+@@ -4,7 +4,36 @@ import swc from 'unplugin-swc';
+ 
+ const root = fileURLToPath(new URL('./packages', import.meta.url)).replace(/\\/g, '/');
+ 
++/*
++ * mikro-orm-postgrejs: with MIKRO_ORM_SUITE_DRIVER=postgrejs, every import of
++ * `@mikro-orm/postgresql` gets tests/postgrejs/postgresql-redirect.ts, which
++ * exports mikro-orm-postgrejs's driver as `PostgreSqlDriver`. The driver's own
++ * imports (postgrejs-driver/) and the redirect's keep the real package, which
++ * the alias below maps to packages/postgresql/src. Without the variable the
++ * suite runs unchanged on `pg`, which is the control run.
++ */
++function postgrejsRedirect() {
++  const redirect = fileURLToPath(new URL('./tests/postgrejs/postgresql-redirect.ts', import.meta.url));
++  const driverDir = fileURLToPath(new URL('./postgrejs-driver/', import.meta.url));
++  const real = `${root}/postgresql/src`;
++  return {
++    name: 'mikro-orm-postgrejs-redirect',
++    enforce: 'pre' as const,
++    resolveId(id: string, importer?: string) {
++      if (id !== '@mikro-orm/postgresql' && id !== real && id !== `${real}/index.ts`) {
++        return null;
++      }
++      if (importer && (importer === redirect || importer.startsWith(driverDir))) {
++        return null;
++      }
++      return redirect;
++    },
++  };
++}
++const usePostgrejs = process.env.MIKRO_ORM_SUITE_DRIVER === 'postgrejs';
++
+ export default defineConfig({
++  plugins: usePostgrejs ? [postgrejsRedirect()] : [],
+   oxc: {
+     decorator: {
+       legacy: true,

@@ -1,0 +1,18 @@
+name: Feature request
+description: Something this driver should do and does not
+labels: ['enhancement']
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What you want to do
+      description: The MikroORM code you would like to write, and what it should do.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it belongs here
+      description: >
+        Whether it is something `@mikro-orm/postgresql` already does, something PostgreJS can do
+        that MikroORM has no way to ask for, or something new.
