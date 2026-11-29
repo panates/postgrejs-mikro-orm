@@ -1,7 +1,7 @@
 {
   "name": "mikro-orm-postgrejs",
   "description": "MikroORM driver for PostgreJS - run MikroORM 7 on PostgreJS's wire-protocol client instead of pg",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "author": "Panates",
   "license": "BSD-3-Clause",
   "private": true,
