@@ -1,0 +1,40 @@
+name: Bug report
+description: Something MikroORM does on this driver that it does not do on @mikro-orm/postgresql
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If the same code behaves differently here and on `@mikro-orm/postgresql`'s own `pg`
+        driver, say so - that is the most useful kind of report this package can get, and it
+        usually becomes a test in `test/C-differential/`.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran and what came back.
+      placeholder: |
+        ```ts
+        const user = await em.findOneOrFail(User, { email });
+        ```
+        answers ... and I expected ...
+    validations:
+      required: true
+  - type: textarea
+    id: pg
+    attributes:
+      label: What `@mikro-orm/postgresql` does with the same code
+      description: Leave empty if you have not tried it.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: mikro-orm-postgrejs 1.0.0, MikroORM 7.2.13, postgrejs 3.15.3, Node 22, PostgreSQL 18
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Your MikroORM configuration
+      description: The connection options and `driverOptions`, with the password removed.
+      render: ts
