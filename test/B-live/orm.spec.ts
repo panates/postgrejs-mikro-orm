@@ -369,6 +369,30 @@ describe('live: connection settings', () => {
     }
   });
 
+  it("retires each connection on release with MikroORM's Workers setting", async () => {
+    // `{ max: Infinity, maxUses: 1 }` is what MikroORM's Cloudflare Workers
+    // guide configures, so no request reuses another request's connection.
+    // PostgreJS honours `maxUses` from 3.16.
+    const orm = await openOrm({
+      entities: [Author],
+      driverOptions: { max: Number.POSITIVE_INFINITY, maxUses: 1 },
+    });
+    try {
+      const pids = new Set<number>();
+      for (let i = 0; i < 3; i++) {
+        const [row] = await orm.em
+          .fork()
+          .execute('select pg_backend_pid() as pid');
+        pids.add(row.pid);
+      }
+      expect(pids.size).toBe(3);
+      const pool = await orm.em.getConnection().getNativeClient();
+      expect(pool.totalConnections).toBe(0);
+    } finally {
+      await orm.close(true);
+    }
+  });
+
   it("decodes a count as pg's string with decoding: 'pg'", async () => {
     const orm = await openOrm({
       entities: [Author],

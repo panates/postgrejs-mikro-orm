@@ -89,7 +89,8 @@ MikroORM's own settings, plus:
 MikroORM's `host`, `port`, `user`, `password`, `dbName`, `clientUrl` (including `sslmode` and
 `application_name` in its query string), `pool.min`, `pool.max`, `pool.idleTimeoutMillis`,
 `onCreateConnection`, `onReserveConnection` and `sessionContext` all work as they do on
-`@mikro-orm/postgresql`. `em.getConnection().getNativeClient()` answers the PostgreJS `Pool`.
+`@mikro-orm/postgresql`, and so does the `{ max: Infinity, maxUses: 1 }` pool setting from
+MikroORM's Cloudflare Workers guide (PostgreJS 3.16 or later). `em.getConnection().getNativeClient()` answers the PostgreJS `Pool`.
 
 ## Tests
 

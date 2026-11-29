@@ -80,12 +80,13 @@ found here and fixed there at Eray's choice rather than worked around here
 Two live tests cover them (`orm.schema.refresh()` with multi-statement DDL, and the aborted
 COMMIT).
 
-## Open findings
+## Pool `maxUses`
 
-`pg-pool`'s `maxUses`, which MikroORM's Cloudflare Workers guide sets to 1: lightning-pool 4.15.0
-has it, and postgrejs forwards it from panates/postgrejs#118 (not released as of 2026-11-29). This
-package passes it through `driverOptions` unchanged, which a unit test pins; the live check is
-MikroORM's `postgresql-single-use-connections.test.ts` once that postgrejs release is out.
+MikroORM's Cloudflare Workers guide sets `driverOptions: { max: Infinity, maxUses: 1 }`, a
+`pg-pool` option. lightning-pool 4.15.0 added it and postgrejs 3.16.0 forwards it, both after a
+finding from here. This package passes it through unchanged; a unit test pins that, and a live test
+shows three queries on three backends and `totalConnections` 0 afterwards. The peer floor stays
+`postgrejs >=3.15.0`: below 3.16 the option is ignored, nothing else breaks.
 
 ## Layout and tests
 
@@ -134,8 +135,9 @@ on `pg` passes 1558 tests (23 fail there too, 117 skipped).
   pass, and all
   8 test `pg`'s own API rather than behaviour - `onPoolCreated` receiving a `pg.Pool`, mocks of
   `pg.Pool.prototype.connect` (2), `pg-connection-string`'s `ssl` option shape (2), a reset of
-  the `pg` client's socket, and `pg-pool`'s `maxUses`/`totalCount` (2). For `maxUses` see
-  "Open findings".
+  the `pg` client's socket, and `pg-pool`'s `totalCount`/`idleCount` (2). On postgrejs 3.16 the
+  two single-use tests get as far as those counters: 18 acquires, all distinct connections, as on
+  `pg`.
 - Some tests pass here for the wrong reason: `pool.totalCount === pool.idleCount` holds because
   both are `undefined` on a PostgreJS pool. Read a pass of a pool-counting test with that in mind.
 

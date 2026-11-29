@@ -168,7 +168,7 @@ importers:
     dependencies:
       kysely-postgrejs:
         specifier: ^1.2.4
-        version: 1.2.4(kysely@0.29.9)(postgrejs@3.15.3)
+        version: 1.2.4(kysely@0.29.9)(postgrejs@3.16.0)
     devDependencies:
       '@mikro-orm/core':
         specifier: 7.2.13
@@ -225,8 +225,8 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
       postgrejs:
-        specifier: ^3.15.3
-        version: 3.15.3
+        specifier: ^3.16.0
+        version: 3.16.0
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -1525,8 +1525,8 @@ packages:
     resolution: {integrity: sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ==}
     engines: {node: '>= 0.8.0'}
 
-  lightning-pool@4.14.3:
-    resolution: {integrity: sha512-bBnzdAcb4U52phf4VckE8qKMooEm3RNyC3W/Rfszb+QxYo/rCJpokeKIQA2k+hiiRRfG6ztqeKtaWB4VTDa9kQ==}
+  lightning-pool@4.15.0:
+    resolution: {integrity: sha512-y51LmbnUybEa4Ga1oBlMxd+q0gW+OwZAXGkHzXmOA9mmbi8azmNxNIZpnJ/DxaMLkX18U1g2odgb/EgltbtQNw==}
     engines: {node: '>=22'}
 
   locate-path@6.0.0:
@@ -1701,8 +1701,8 @@ packages:
     resolution: {integrity: sha512-TfySrs/5nm8fQJDcBDuUng3VOUKsd7S+zqvbOTiGXHfxX4wK31ard+hoNuvkicM/2YFzlpDgABOevKSsB4G/FA==}
     engines: {node: '>= 6'}
 
-  postgrejs@3.15.3:
-    resolution: {integrity: sha512-0RGXYMAooBpw6JxSc4+0hj5RKVea+WEDUpTFwnw+XoBHSEJikg5uV07GOStVH6V5CcLeZHszstKsJt/ZfBfQXA==}
+  postgrejs@3.16.0:
+    resolution: {integrity: sha512-tApiv+j4eLlYUZ6yEynuLtoWXbPdQkG8GteMs27HMDN0p5Ks3NGfsyZgTySn/8vNYjgOA205igYi8A6AtL1gWQ==}
     engines: {node: '>=22.0'}
 
   postgres-array@2.0.0:
@@ -3188,10 +3188,10 @@ snapshots:
     dependencies:
       '@keyv/serialize': 1.1.1
 
-  kysely-postgrejs@1.2.4(kysely@0.29.9)(postgrejs@3.15.3):
+  kysely-postgrejs@1.2.4(kysely@0.29.9)(postgrejs@3.16.0):
     dependencies:
       kysely: 0.29.9
-      postgrejs: 3.15.3
+      postgrejs: 3.16.0
 
   kysely@0.29.9: {}
 
@@ -3200,7 +3200,7 @@ snapshots:
       prelude-ls: 1.2.1
       type-check: 0.4.0
 
-  lightning-pool@4.14.3:
+  lightning-pool@4.15.0:
     dependencies:
       doublylinked: 2.5.6
       putil-promisify: 1.10.1
@@ -3410,12 +3410,12 @@ snapshots:
 
   pirates@4.0.7: {}
 
-  postgrejs@3.15.3:
+  postgrejs@3.16.0:
     dependencies:
       '@jsopen/objects': 2.3.4
       doublylinked: 2.5.6
       flexy-buffer: 1.1.2
-      lightning-pool: 4.14.3
+      lightning-pool: 4.15.0
       power-tasks: 1.14.2
       putil-promisify: 1.10.1
       putil-varhelpers: 1.7.0
