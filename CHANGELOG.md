@@ -1,7 +1,10 @@
 # Changelog
 <!-- rman:documented-up-to 504b109ace93fcea4974965c7f65af4f88ea3946 -->
 
-## v1.0.0 (2026-11-29)
+## v1.1.0 (2026-11-29)
+
+The first release. 1.0.0 was never published: its tag was not pushed, so the release workflow
+bumped the version again.
 
 ### ✨ Features
 
