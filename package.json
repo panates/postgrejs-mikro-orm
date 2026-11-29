@@ -1,0 +1,90 @@
+{
+  "name": "mikro-orm-postgrejs",
+  "description": "MikroORM driver for PostgreJS - run MikroORM 7 on PostgreJS's wire-protocol client instead of pg",
+  "version": "0.0.0",
+  "author": "Panates",
+  "license": "BSD-3-Clause",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.10.1",
+  "dependencies": {
+    "kysely-postgrejs": "^1.2.4"
+  },
+  "peerDependencies": {
+    "@mikro-orm/core": ">=7.2.13 <7.3.0",
+    "@mikro-orm/postgresql": ">=7.2.13 <7.3.0",
+    "kysely": ">=0.29.9 <0.31.0",
+    "postgrejs": ">=3.15.0 <4"
+  },
+  "devDependencies": {
+    "@mikro-orm/core": "7.2.13",
+    "@mikro-orm/postgresql": "7.2.13",
+    "@panates/eslint-config": "^2.4.0",
+    "@panates/eslint-config-ts": "^2.4.0",
+    "@panates/rman-preset": "^2.2.2",
+    "@panates/tsconfig": "^2.1.8",
+    "@swc-node/register": "^1.12.1",
+    "@swc/core": "^1.16.22",
+    "@swc/helpers": "^0.5.24",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^26.6.11",
+    "c8": "^12.0.0",
+    "dpdm": "^4.3.0",
+    "expect": "^30.5.2",
+    "globals": "^17.14.0",
+    "kysely": "0.29.9",
+    "mocha": "^12.0.3",
+    "pg": "^8.23.1",
+    "postgrejs": "^3.15.3",
+    "typescript": "^6.0.3"
+  },
+  "scripts": {
+    "test": "mocha",
+    "citest": "c8 mocha",
+    "precitest": "rman clean",
+    "lint": "rman lint",
+    "check": "rman check",
+    "format": "rman format",
+    "typecheck": "tsc -b tsconfig-build.json --noEmit",
+    "test:mikro-orm-suite": "bash scripts/run-mikro-orm-suite.sh"
+  },
+  "module": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=22.17.0"
+  },
+  "homepage": "https://www.postgrejs.com/",
+  "contributors": [
+    "Eray Hanoglu <e.hanoglu@panates.com>",
+    "Ilker Gurelli <i.gurelli@panates.com>",
+    "Onur Tokel <o.tokel@panates.com>",
+    "Bircan Yuruk <b.yuruk@panates.com>"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/panates/postgrejs-mikro-orm.git"
+  },
+  "keywords": [
+    "mikro-orm",
+    "mikro-orm-driver",
+    "orm",
+    "postgrejs",
+    "postgresql",
+    "postgres",
+    "sql",
+    "kysely",
+    "typescript",
+    "wire-protocol",
+    "no-native-bindings"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}
